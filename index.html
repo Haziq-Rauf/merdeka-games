@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#010066">
+<title>Merdeka Bingo</title>
+<style>
+  :root {
+    --red: #CC0001;
+    --blue: #010066;
+    --yellow: #FFCC00;
+    --bg: #FAF7F2;
+    --ink: #1C1C2E;
+    --line: #DCD6CA;
+    --cell-bg: #FFFFFF;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100dvh;
+  }
+  button { font: inherit; cursor: pointer; }
+  [hidden] { display: none !important; }
+
+  /* ---------- Welcome ---------- */
+  #welcome {
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem calc(2rem + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    min-height: 100dvh;
+    justify-content: center;
+  }
+  .flag-band {
+    height: 8px;
+    border-radius: 4px;
+    background: repeating-linear-gradient(90deg,
+      var(--red) 0 25%, #fff 25% 50%, var(--blue) 50% 75%, var(--yellow) 75% 100%);
+  }
+  #welcome h1 {
+    font-size: 2rem;
+    line-height: 1.1;
+    color: var(--blue);
+  }
+  #welcome h1 span { color: var(--red); }
+  .rules {
+    background: var(--cell-bg);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 1rem 1.1rem;
+    font-size: 0.9rem;
+    line-height: 1.55;
+  }
+  .rules li { margin-left: 1.1rem; margin-bottom: 0.35rem; }
+  .rules li:last-child { margin-bottom: 0; }
+  #welcome label { font-weight: 600; font-size: 0.9rem; }
+  #playerName {
+    width: 100%;
+    padding: 0.8rem 0.9rem;
+    font-size: 1rem;
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--ink);
+  }
+  #playerName:focus { outline: 2px solid var(--blue); border-color: var(--blue); }
+  .btn-primary {
+    background: var(--blue);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 0.9rem;
+    font-size: 1.05rem;
+    font-weight: 700;
+    width: 100%;
+  }
+  .btn-primary:active { transform: scale(0.98); }
+  .field-error { color: var(--red); font-size: 0.85rem; min-height: 1.1em; }
+
+  /* ---------- Game ---------- */
+  #game { min-height: 100dvh; display: flex; flex-direction: column; }
+  #game header {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--blue);
+    color: #fff;
+    padding: calc(0.6rem + env(safe-area-inset-top)) 0.9rem 0.6rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  #game header .who { font-weight: 700; font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #game header .score { font-size: 0.78rem; opacity: 0.9; }
+  #resetBtn {
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.4);
+    border-radius: 8px;
+    padding: 0.35rem 0.6rem;
+    font-size: 0.78rem;
+    flex-shrink: 0;
+  }
+  #grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+    padding: 10px;
+    max-width: 520px;
+    margin: 0 auto;
+    width: 100%;
+  }
+  .cell {
+    background: var(--cell-bg);
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    min-height: 82px;
+    padding: 4px 3px;
+    font-size: 0.62rem;
+    line-height: 1.18;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    color: var(--ink);
+    word-break: break-word;
+    hyphens: auto;
+  }
+  .cell:active { transform: scale(0.96); }
+  .cell.marked {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #fff;
+  }
+  .cell.marked .trait { opacity: 0.75; font-size: 0.54rem; }
+  .cell .signee { font-weight: 800; font-size: 0.7rem; }
+  .cell.free {
+    background: linear-gradient(160deg, var(--yellow), #FFE066);
+    border-color: #E0B400;
+    font-weight: 800;
+    font-size: 0.66rem;
+    color: var(--blue);
+  }
+  .cell.free .big { font-size: 1.3rem; }
+  .cell.inline {
+    border-color: var(--yellow);
+    box-shadow: 0 0 0 2px var(--yellow), 0 0 10px rgba(255, 204, 0, 0.55);
+  }
+  .footnote {
+    text-align: center;
+    font-size: 0.75rem;
+    color: #6B6555;
+    padding: 0 1.2rem calc(1.2rem + env(safe-area-inset-bottom));
+    line-height: 1.5;
+  }
+
+  /* ---------- Modal ---------- */
+  #modal {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background: rgba(20, 20, 40, 0.55);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .sheet {
+    background: var(--bg);
+    border-radius: 18px 18px 0 0;
+    padding: 1.3rem 1.3rem calc(1.5rem + env(safe-area-inset-bottom));
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+  }
+  .sheet .trait-full { font-size: 1.05rem; font-weight: 700; color: var(--blue); line-height: 1.3; }
+  .sheet .trait-hint { font-size: 0.85rem; color: var(--red); font-weight: 600; }
+  .sheet label { font-size: 0.85rem; font-weight: 600; }
+  #signeeInput {
+    width: 100%;
+    padding: 0.75rem 0.9rem;
+    font-size: 1rem;
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--ink);
+  }
+  #signeeInput:focus { outline: 2px solid var(--blue); border-color: var(--blue); }
+  .sheet .row { display: flex; gap: 0.6rem; }
+  .sheet .row button { flex: 1; border-radius: 10px; padding: 0.75rem; font-weight: 700; border: none; }
+  #modalSave { background: var(--blue); color: #fff; }
+  #modalRemove { background: #fff; color: var(--red); border: 1.5px solid var(--red) !important; }
+  #modalCancel { background: #fff; color: var(--ink); border: 1.5px solid var(--line) !important; }
+  #modalError { color: var(--red); font-size: 0.85rem; min-height: 1.1em; }
+
+  /* ---------- Celebration ---------- */
+  #celebrate {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: var(--blue);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    text-align: center;
+    padding: 2rem;
+    overflow: hidden;
+  }
+  #celebrate .flag { font-size: 4.5rem; animation: pop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1); }
+  #celebrate h2 {
+    font-size: 3rem;
+    color: var(--yellow);
+    animation: pop 0.6s 0.1s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+  }
+  #celebrate p { font-size: 1.05rem; max-width: 26ch; line-height: 1.5; }
+  #celebrateClose {
+    margin-top: 0.8rem;
+    background: var(--yellow);
+    color: var(--blue);
+    border: none;
+    border-radius: 10px;
+    padding: 0.8rem 2.2rem;
+    font-weight: 800;
+    font-size: 1rem;
+  }
+  @keyframes pop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .confetti {
+    position: absolute;
+    top: -10%;
+    font-size: 1.4rem;
+    animation: fall linear infinite;
+  }
+  @keyframes fall {
+    to { transform: translateY(115vh) rotate(360deg); }
+  }
+</style>
+</head>
+<body>
+
+<!-- Welcome screen -->
+<div id="welcome">
+  <div class="flag-band"></div>
+  <h1>🇲🇾 Merdeka <span>Bingo</span></h1>
+  <div class="rules">
+    <strong>How to play</strong>
+    <ol>
+      <li>Walk around and find a colleague who matches a square.</li>
+      <li>Ask them to prove it, then type <em>their</em> name into the square.</li>
+      <li>Each colleague's name can only be used <strong>once</strong> on your card.</li>
+      <li>Complete a row, column or diagonal and shout <strong>BINGO!</strong></li>
+      <li>Keep going after that. Full house wins the second prize.</li>
+    </ol>
+  </div>
+  <div>
+    <label for="playerName">Your name</label>
+    <input id="playerName" type="text" maxlength="30" autocomplete="off" placeholder="e.g. Aina" />
+    <div class="field-error" id="welcomeError"></div>
+  </div>
+  <button class="btn-primary" id="startBtn">Start my card</button>
+</div>
+
+<!-- Game screen -->
+<div id="game" hidden>
+  <header>
+    <div>
+      <div class="who" id="whoLabel"></div>
+      <div class="score" id="scoreLabel"></div>
+    </div>
+    <button id="resetBtn">Reset</button>
+  </header>
+  <div id="grid"></div>
+  <p class="footnote">Tap a square to sign a colleague in. Tap a signed square to change or remove it. One colleague per card, so go mingle!</p>
+</div>
+
+<!-- Sign-in modal -->
+<div id="modal" hidden>
+  <div class="sheet">
+    <div class="trait-full" id="modalTrait"></div>
+    <div class="trait-hint" id="modalHint"></div>
+    <label for="signeeInput">Colleague's name</label>
+    <input id="signeeInput" type="text" maxlength="30" autocomplete="off" placeholder="Who matches this?" />
+    <div id="modalError"></div>
+    <div class="row">
+      <button id="modalCancel">Cancel</button>
+      <button id="modalRemove" hidden>Remove</button>
+      <button id="modalSave">Sign it</button>
+    </div>
+  </div>
+</div>
+
+<!-- Celebration overlay -->
+<div id="celebrate" hidden>
+  <div class="flag">🇲🇾</div>
+  <h2 id="celebrateTitle">BINGO!</h2>
+  <p id="celebrateMsg"></p>
+  <button id="celebrateClose">Keep playing</button>
+</div>
+
+<script>
+'use strict';
+
+/* ================= Game data & pure logic ================= */
+
+const TRAITS = [
+  { s: 'Born in Sabah / Sarawak',              t: 'Born in Sabah or Sarawak' },
+  { s: 'Speaks 3+ languages',                  t: 'Speaks 3 or more languages',                          h: 'Say hello in each' },
+  { s: 'Batik / traditional wear today',       t: 'Wearing batik or traditional wear today' },
+  { s: 'Names all 13 states',                  t: 'Can name all 13 Malaysian states',                    h: 'Within 30 seconds' },
+  { s: 'Wearing flag colours',                 t: 'Wearing a Jalur Gemilang colour today',               h: 'Red, white, blue or yellow' },
+  { s: 'Sings Negaraku opening',               t: 'Can sing the first two lines of Negaraku on the spot' },
+  { s: 'Drives a Malaysian car',               t: 'Drives a Malaysian-made car',                         h: 'Show the car key' },
+  { s: 'Born in August',                       t: 'Born in August',                                      h: 'IC counts as proof' },
+  { s: 'Watched a Merdeka parade live',        t: 'Has watched a Merdeka parade live' },
+  { s: 'Knows all 5 Rukun Negara',             t: 'Can name all 5 Rukun Negara principles' },
+  { s: 'Climbed Mount Kinabalu',               t: 'Has climbed Mount Kinabalu',                          h: 'Summit photo counts' },
+  { s: '🇲🇾 in recent WhatsApp',                t: 'Has a Malaysian flag emoji in their last 10 WhatsApp messages', h: 'Show it' },
+  { s: 'Knows when Malaysia formed',           t: 'Knows the year Malaysia was formed',                  h: 'Hint: it is not 1957!' },
+  { s: 'Names the first PM',                   t: 'Can name Malaysia’s first Prime Minister' },
+  { s: 'Milo ais > coffee',                    t: 'Prefers Milo ais over coffee' },
+  { s: 'Family in 3+ states',                  t: 'Has family in 3 or more states' },
+  { s: '“Happy Merdeka” in 3 languages', t: 'Can wish “Happy Merdeka” in 3 languages' },
+  { s: 'Has been to Langkawi',                 t: 'Has been to Langkawi',                                h: 'Photo counts' },
+  { s: 'Names 3 rendang ingredients',          t: 'Can name 3 key rendang ingredients' },
+  { s: 'Knows the national flower',            t: 'Knows the national flower' },
+  { s: 'Names the current Agong',              t: 'Can name the current Yang di-Pertuan Agong' },
+  { s: 'Played batu seremban / galah panjang', t: 'Played batu seremban or galah panjang as a kid',      h: 'Explain the rules' },
+  { s: 'Quotes P. Ramlee',                     t: 'Can quote a P. Ramlee line' },
+  { s: 'Photo with the Jalur Gemilang',        t: 'Has a photo with a Jalur Gemilang in their phone gallery', h: 'Show it' },
+];
+
+const FREE_CELL = 12; // centre of the 5x5 grid
+const SEED_SALT = 'merdeka-bingo-2026:';
+
+// All 12 winning lines as grid-cell indices (0-24).
+const LINES = (() => {
+  const lines = [];
+  for (let r = 0; r < 5; r++) lines.push([0, 1, 2, 3, 4].map(c => r * 5 + c));
+  for (let c = 0; c < 5; c++) lines.push([0, 1, 2, 3, 4].map(r => r * 5 + c));
+  lines.push([0, 6, 12, 18, 24]);
+  lines.push([4, 8, 12, 16, 20]);
+  return lines;
+})();
+
+function normName(name) {
+  return name.trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+// Deterministic string hash (xmur3).
+function xmur3(str) {
+  let h = 1779033703 ^ str.length;
+  for (let i = 0; i < str.length; i++) {
+    h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+    h = (h << 13) | (h >>> 19);
+  }
+  return () => {
+    h = Math.imul(h ^ (h >>> 16), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    return (h ^= h >>> 16) >>> 0;
+  };
+}
+
+// Deterministic PRNG (mulberry32).
+function mulberry32(a) {
+  return () => {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Same name -> same layout, so a refresh never reshuffles the card.
+function shuffledLayout(playerName) {
+  const rand = mulberry32(xmur3(SEED_SALT + normName(playerName))());
+  const order = TRAITS.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return order; // 24 trait indices; grid cell -> trait via traitAt()
+}
+
+function traitAt(layout, cell) {
+  if (cell === FREE_CELL) return null;
+  return TRAITS[layout[cell < FREE_CELL ? cell : cell - 1]];
+}
+
+function isCellDone(marks, cell) {
+  return cell === FREE_CELL || Object.prototype.hasOwnProperty.call(marks, cell);
+}
+
+function completedLines(marks) {
+  return LINES.filter(line => line.every(cell => isCellDone(marks, cell)));
+}
+
+function isFullHouse(marks) {
+  return Object.keys(marks).length === TRAITS.length;
+}
+
+/* ================= State & persistence ================= */
+
+const LAST_KEY = 'merdeka-bingo:last';
+let state = null; // { displayName, marks: {cell: name}, seen: {bingo, full} }
+let layout = null;
+
+function storageKey(name) {
+  return 'merdeka-bingo:' + normName(name);
+}
+
+function loadState(name) {
+  try {
+    const raw = localStorage.getItem(storageKey(name));
+    if (raw) return JSON.parse(raw);
+  } catch (e) { /* private mode or corrupt entry: start fresh */ }
+  return { displayName: name.trim(), marks: {}, seen: { bingo: false, full: false } };
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(storageKey(state.displayName), JSON.stringify(state));
+    localStorage.setItem(LAST_KEY, state.displayName);
+  } catch (e) { /* private mode: game still works, just won't survive refresh */ }
+}
+
+/* ================= DOM ================= */
+
+const $ = id => document.getElementById(id);
+const screens = { welcome: $('welcome'), game: $('game'), modal: $('modal'), celebrate: $('celebrate') };
+
+function show(which) {
+  screens.welcome.hidden = which !== 'welcome';
+  screens.game.hidden = which !== 'game';
+}
+
+function startGame(name) {
+  state = loadState(name);
+  layout = shuffledLayout(name);
+  saveState();
+  renderGrid();
+  show('game');
+}
+
+function renderGrid() {
+  const grid = $('grid');
+  grid.innerHTML = '';
+  const doneLines = completedLines(state.marks);
+  const inLine = new Set(doneLines.flat());
+
+  for (let cell = 0; cell < 25; cell++) {
+    const div = document.createElement('div');
+    div.className = 'cell';
+    if (cell === FREE_CELL) {
+      div.classList.add('free');
+      div.innerHTML = '<span class="big">🇲🇾</span><span>MERDEKA</span>';
+    } else {
+      const trait = traitAt(layout, cell);
+      const signee = state.marks[cell];
+      if (signee) {
+        div.classList.add('marked');
+        const t = document.createElement('span');
+        t.className = 'trait';
+        t.textContent = trait.s;
+        const n = document.createElement('span');
+        n.className = 'signee';
+        n.textContent = '✓ ' + signee;
+        div.append(t, n);
+      } else {
+        div.textContent = trait.s;
+      }
+      div.addEventListener('click', () => openModal(cell));
+    }
+    if (inLine.has(cell) && isCellDone(state.marks, cell)) div.classList.add('inline');
+    grid.appendChild(div);
+  }
+
+  $('whoLabel').textContent = state.displayName + '’s card';
+  $('scoreLabel').textContent =
+    'Lines: ' + doneLines.length + ' · Squares: ' + Object.keys(state.marks).length + '/' + TRAITS.length;
+}
+
+/* ---------- Modal ---------- */
+
+let modalCell = null;
+
+function openModal(cell) {
+  modalCell = cell;
+  const trait = traitAt(layout, cell);
+  $('modalTrait').textContent = trait.t;
+  $('modalHint').textContent = trait.h ? 'Proof: ' + trait.h : '';
+  $('modalError').textContent = '';
+  $('signeeInput').value = state.marks[cell] || '';
+  $('modalRemove').hidden = !state.marks[cell];
+  screens.modal.hidden = false;
+  $('signeeInput').focus();
+}
+
+function closeModal() {
+  screens.modal.hidden = true;
+  modalCell = null;
+}
+
+function trySign() {
+  const raw = $('signeeInput').value;
+  const norm = normName(raw);
+  if (!norm) {
+    $('modalError').textContent = 'Type the colleague’s name.';
+    return;
+  }
+  if (norm === normName(state.displayName)) {
+    $('modalError').textContent = 'Nice try — you can’t sign your own card!';
+    return;
+  }
+  const clash = Object.entries(state.marks)
+    .find(([cell, n]) => Number(cell) !== modalCell && normName(n) === norm);
+  if (clash) {
+    $('modalError').textContent =
+      raw.trim() + ' already signed another square. One colleague per card — find someone new!';
+    return;
+  }
+
+  const linesBefore = completedLines(state.marks).length;
+  state.marks[modalCell] = raw.trim();
+  const linesAfter = completedLines(state.marks).length;
+  saveState();
+  renderGrid();
+  closeModal();
+
+  if (isFullHouse(state.marks) && !state.seen.full) {
+    state.seen.full = true;
+    saveState();
+    celebrate('FULL HOUSE!', 'Every square signed. Show this screen to the host — legend status.');
+  } else if (linesBefore === 0 && linesAfter > 0 && !state.seen.bingo) {
+    state.seen.bingo = true;
+    saveState();
+    celebrate('BINGO!', 'Shout it out loud and show this screen to the host!');
+  }
+}
+
+function removeSign() {
+  delete state.marks[modalCell];
+  saveState();
+  renderGrid();
+  closeModal();
+}
+
+/* ---------- Celebration ---------- */
+
+function celebrate(title, msg) {
+  $('celebrateTitle').textContent = title;
+  $('celebrateMsg').textContent = msg;
+  const overlay = screens.celebrate;
+  overlay.querySelectorAll('.confetti').forEach(el => el.remove());
+  const emojis = ['🇲🇾', '⭐', '🎉', '🌙', '✨'];
+  for (let i = 0; i < 24; i++) {
+    const span = document.createElement('span');
+    span.className = 'confetti';
+    span.textContent = emojis[i % emojis.length];
+    span.style.left = (Math.random() * 100) + 'vw';
+    span.style.animationDuration = (2.5 + Math.random() * 3) + 's';
+    span.style.animationDelay = (Math.random() * 2) + 's';
+    overlay.appendChild(span);
+  }
+  overlay.hidden = false;
+}
+
+/* ---------- Wiring ---------- */
+
+$('startBtn').addEventListener('click', () => {
+  const name = $('playerName').value;
+  if (!normName(name)) {
+    $('welcomeError').textContent = 'Enter your name to get your card.';
+    return;
+  }
+  startGame(name);
+});
+$('playerName').addEventListener('keydown', e => { if (e.key === 'Enter') $('startBtn').click(); });
+
+$('resetBtn').addEventListener('click', () => {
+  if (!confirm('Reset your whole card? All signatures will be lost.')) return;
+  try {
+    localStorage.removeItem(storageKey(state.displayName));
+    localStorage.removeItem(LAST_KEY);
+  } catch (e) { /* ignore */ }
+  state = null;
+  layout = null;
+  $('playerName').value = '';
+  show('welcome');
+});
+
+$('modalSave').addEventListener('click', trySign);
+$('signeeInput').addEventListener('keydown', e => { if (e.key === 'Enter') trySign(); });
+$('modalRemove').addEventListener('click', removeSign);
+$('modalCancel').addEventListener('click', closeModal);
+screens.modal.addEventListener('click', e => { if (e.target === screens.modal) closeModal(); });
+
+$('celebrateClose').addEventListener('click', () => { screens.celebrate.hidden = true; });
+
+// Auto-resume the last card on this phone.
+(() => {
+  let last = null;
+  try { last = localStorage.getItem(LAST_KEY); } catch (e) { /* ignore */ }
+  if (last) startGame(last);
+})();
+</script>
+</body>
+</html>
