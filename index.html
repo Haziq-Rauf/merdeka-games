@@ -83,6 +83,122 @@
   .btn-primary:active { transform: scale(0.98); }
   .field-error { color: var(--red); font-size: 0.85rem; min-height: 1.1em; }
 
+  /* ---------- Join QR ---------- */
+  .qr-card {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    width: 100%;
+    text-align: left;
+    background: var(--cell-bg);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 0.75rem 0.85rem;
+    color: inherit;
+    font: inherit;
+  }
+  .qr-card:active { transform: scale(0.99); }
+  .qr-card canvas {
+    width: 74px;
+    height: 74px;
+    flex-shrink: 0;
+    border-radius: 6px;
+    background: #fff;
+    image-rendering: pixelated;
+  }
+  .qr-card-text { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+  .qr-card-text strong { font-size: 0.95rem; color: var(--blue); }
+  .qr-url {
+    font-size: 0.75rem;
+    opacity: 0.7;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .qr-cta { font-size: 0.75rem; font-weight: 600; color: var(--red); }
+
+  #qrOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: var(--bg);
+    overflow-y: auto;
+    padding: calc(1.25rem + env(safe-area-inset-top)) 1.25rem calc(1.5rem + env(safe-area-inset-bottom));
+  }
+  .qr-panel {
+    max-width: 560px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    align-items: stretch;
+  }
+  .qr-panel h2 { font-size: 1.5rem; color: var(--blue); text-align: center; }
+  .qr-frame {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 1rem;
+    display: flex;
+    justify-content: center;
+  }
+  .qr-frame canvas {
+    width: 100%;
+    max-width: 420px;
+    height: auto;
+    image-rendering: pixelated;
+  }
+  .qr-url-big {
+    text-align: center;
+    font-size: 0.9rem;
+    font-weight: 600;
+    word-break: break-all;
+    color: var(--blue);
+  }
+  .qr-note {
+    background: #FFF6D6;
+    border: 1px solid var(--yellow);
+    border-radius: 10px;
+    padding: 0.7rem 0.8rem;
+    font-size: 0.82rem;
+    line-height: 1.5;
+  }
+  .qr-actions { display: flex; gap: 0.5rem; }
+  .qr-actions button {
+    flex: 1;
+    background: #fff;
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    padding: 0.65rem 0.4rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .qr-actions button:active { transform: scale(0.98); }
+  #qrEditRow { display: flex; flex-direction: column; gap: 0.5rem; }
+  #qrEditRow label { font-weight: 600; font-size: 0.85rem; }
+  #qrUrlInput {
+    width: 100%;
+    padding: 0.7rem 0.8rem;
+    font-size: 0.95rem;
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--ink);
+  }
+  #qrUrlInput:focus { outline: 2px solid var(--blue); border-color: var(--blue); }
+  #qrEditRow .row { display: flex; gap: 0.5rem; }
+  #qrEditRow .row button { flex: 1; }
+  #qrUrlReset {
+    background: #fff;
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    padding: 0.7rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  #qrEditRow .btn-primary { width: auto; }
+
   /* ---------- Game ---------- */
   #game { min-height: 100dvh; display: flex; flex-direction: column; }
   #game header {
@@ -270,6 +386,14 @@
     <div class="field-error" id="welcomeError"></div>
   </div>
   <button class="btn-primary" id="startBtn">Start my card</button>
+  <button type="button" class="qr-card" id="qrCard">
+    <canvas id="qrMini" role="img" aria-label="QR code linking to this game"></canvas>
+    <span class="qr-card-text">
+      <strong>Scan to join</strong>
+      <span class="qr-url" id="qrUrlMini"></span>
+      <span class="qr-cta" id="qrCta">Tap to enlarge for sharing</span>
+    </span>
+  </button>
 </div>
 
 <!-- Game screen -->
@@ -307,6 +431,33 @@
   <h2 id="celebrateTitle">BINGO!</h2>
   <p id="celebrateMsg"></p>
   <button id="celebrateClose">Keep playing</button>
+</div>
+
+<!-- Join QR overlay -->
+<div id="qrOverlay" hidden>
+  <div class="qr-panel">
+    <div class="flag-band"></div>
+    <h2>Scan to join</h2>
+    <div class="qr-frame">
+      <canvas id="qrBig" role="img" aria-label="QR code linking to this game"></canvas>
+    </div>
+    <p class="qr-url-big" id="qrUrlBig"></p>
+    <p class="qr-note" id="qrNote" hidden></p>
+    <div class="qr-actions">
+      <button type="button" id="qrCopy">Copy link</button>
+      <button type="button" id="qrSave">Save image</button>
+      <button type="button" id="qrEdit">Change link</button>
+    </div>
+    <div id="qrEditRow" hidden>
+      <label for="qrUrlInput">Link players should open</label>
+      <input id="qrUrlInput" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://..." />
+      <div class="row">
+        <button type="button" id="qrUrlReset">Use this page</button>
+        <button type="button" class="btn-primary" id="qrUrlApply">Update QR</button>
+      </div>
+    </div>
+    <button class="btn-primary" id="qrClose">Close</button>
+  </div>
 </div>
 
 <script>
@@ -498,7 +649,7 @@ let modalCell = null;
 function openModal(cell) {
   modalCell = cell;
   const trait = traitAt(layout, cell);
-  $('modalTrait').textContent = trait.t;
+  $('modalTrait').textContent = trait.t || trait.s;
   $('modalHint').textContent = trait.h ? 'Proof: ' + trait.h : '';
   $('modalError').textContent = '';
   $('signeeInput').value = state.marks[cell] || '';
@@ -576,6 +727,392 @@ function celebrate(title, msg) {
   overlay.hidden = false;
 }
 
+/* ================= QR code generator (byte mode, versions 1-10) =================
+   Written inline on purpose: the page must stay one self-contained file that
+   works on office wifi with no CDN, no build step and no backend. */
+
+const QRCode = (() => {
+  const MAX_VERSION = 10;
+  const ECC_PER_BLOCK = {
+    L: [7, 10, 15, 20, 26, 18, 20, 24, 30, 18],
+    M: [10, 16, 26, 18, 24, 16, 18, 22, 22, 26],
+    Q: [13, 22, 18, 26, 18, 24, 18, 22, 20, 24],
+    H: [17, 28, 22, 16, 22, 28, 26, 26, 24, 28],
+  };
+  const NUM_BLOCKS = {
+    L: [1, 1, 1, 1, 1, 2, 2, 2, 2, 4],
+    M: [1, 1, 1, 2, 2, 4, 4, 4, 5, 5],
+    Q: [1, 1, 2, 2, 4, 4, 6, 6, 8, 8],
+    H: [1, 1, 2, 4, 4, 4, 5, 6, 8, 8],
+  };
+  const FORMAT_BITS = { L: 1, M: 0, Q: 3, H: 2 };
+  const ALIGN_POS = [
+    null, [], [6, 18], [6, 22], [6, 26], [6, 30],
+    [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50],
+  ];
+
+  const getBit = (x, i) => ((x >>> i) & 1) !== 0;
+
+  // Total codeword capacity of a version, data + error correction.
+  function totalCodewords(ver) {
+    let bits = (16 * ver + 128) * ver + 64;
+    if (ver >= 2) {
+      const numAlign = Math.floor(ver / 7) + 2;
+      bits -= (25 * numAlign - 10) * numAlign - 55;
+      if (ver >= 7) bits -= 36;
+    }
+    return Math.floor(bits / 8);
+  }
+
+  function dataCodewords(ver, ecl) {
+    return totalCodewords(ver) - ECC_PER_BLOCK[ecl][ver - 1] * NUM_BLOCKS[ecl][ver - 1];
+  }
+
+  /* ---------- GF(256) arithmetic for Reed-Solomon ---------- */
+
+  function gfMul(a, b) {
+    let z = 0;
+    for (let i = 7; i >= 0; i--) {
+      z = (z << 1) ^ ((z >>> 7) * 0x11D);
+      z ^= ((b >>> i) & 1) * a;
+    }
+    return z & 0xFF;
+  }
+
+  function rsGenerator(degree) {
+    const gen = new Array(degree).fill(0);
+    gen[degree - 1] = 1;
+    let root = 1;
+    for (let i = 0; i < degree; i++) {
+      for (let j = 0; j < degree; j++) {
+        gen[j] = gfMul(gen[j], root);
+        if (j + 1 < degree) gen[j] ^= gen[j + 1];
+      }
+      root = gfMul(root, 0x02);
+    }
+    return gen;
+  }
+
+  function rsRemainder(data, gen) {
+    const rem = new Array(gen.length).fill(0);
+    for (const b of data) {
+      const factor = b ^ rem.shift();
+      rem.push(0);
+      for (let i = 0; i < gen.length; i++) rem[i] ^= gfMul(gen[i], factor);
+    }
+    return rem;
+  }
+
+  /* ---------- Bitstream -> interleaved codewords ---------- */
+
+  function buildCodewords(bytes, ver, ecl) {
+    const capacityBits = dataCodewords(ver, ecl) * 8;
+    const bits = [];
+    const push = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+
+    push(4, 4);                                   // byte mode
+    push(bytes.length, ver < 10 ? 8 : 16);        // character count
+    for (const b of bytes) push(b, 8);
+    push(0, Math.min(4, capacityBits - bits.length));   // terminator
+    push(0, (8 - bits.length % 8) % 8);                 // pad to a whole byte
+    for (let pad = 0xEC; bits.length < capacityBits; pad ^= 0xEC ^ 0x11) push(pad, 8);
+
+    const data = new Array(bits.length / 8).fill(0);
+    bits.forEach((bit, i) => { data[i >>> 3] |= bit << (7 - (i & 7)); });
+
+    // Split into blocks, append error correction, then interleave.
+    const numBlocks = NUM_BLOCKS[ecl][ver - 1];
+    const eccLen = ECC_PER_BLOCK[ecl][ver - 1];
+    const total = totalCodewords(ver);
+    const numShort = numBlocks - (total % numBlocks);
+    const shortLen = Math.floor(total / numBlocks) - eccLen;
+    const gen = rsGenerator(eccLen);
+
+    const blocks = [];
+    for (let i = 0, k = 0; i < numBlocks; i++) {
+      const len = shortLen + (i < numShort ? 0 : 1);
+      const dat = data.slice(k, k + len);
+      k += len;
+      blocks.push({ dat, ecc: rsRemainder(dat, gen) });
+    }
+
+    const out = [];
+    for (let i = 0; i <= shortLen; i++) {
+      for (const b of blocks) if (i < b.dat.length) out.push(b.dat[i]);
+    }
+    for (let i = 0; i < eccLen; i++) {
+      for (const b of blocks) out.push(b.ecc[i]);
+    }
+    return out;
+  }
+
+  /* ---------- Matrix ---------- */
+
+  function buildMatrix(codewords, ver, ecl) {
+    const size = ver * 4 + 17;
+    const mods = Array.from({ length: size }, () => new Array(size).fill(false));
+    const fixed = Array.from({ length: size }, () => new Array(size).fill(false));
+
+    const setFixed = (x, y, dark) => {
+      if (x < 0 || y < 0 || x >= size || y >= size) return;
+      mods[y][x] = dark;
+      fixed[y][x] = true;
+    };
+
+    // Timing patterns.
+    for (let i = 0; i < size; i++) {
+      setFixed(6, i, i % 2 === 0);
+      setFixed(i, 6, i % 2 === 0);
+    }
+
+    // Finder patterns plus their separators.
+    for (const [fx, fy] of [[3, 3], [size - 4, 3], [3, size - 4]]) {
+      for (let dy = -4; dy <= 4; dy++) {
+        for (let dx = -4; dx <= 4; dx++) {
+          const dist = Math.max(Math.abs(dx), Math.abs(dy));
+          setFixed(fx + dx, fy + dy, dist !== 2 && dist !== 4);
+        }
+      }
+    }
+
+    // Alignment patterns, skipping the three finder corners.
+    const pos = ALIGN_POS[ver];
+    const last = pos.length - 1;
+    for (let i = 0; i < pos.length; i++) {
+      for (let j = 0; j < pos.length; j++) {
+        if ((i === 0 && j === 0) || (i === 0 && j === last) || (i === last && j === 0)) continue;
+        for (let dy = -2; dy <= 2; dy++) {
+          for (let dx = -2; dx <= 2; dx++) {
+            setFixed(pos[i] + dx, pos[j] + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+          }
+        }
+      }
+    }
+
+    // Version information (versions 7 and up), BCH(18,6).
+    if (ver >= 7) {
+      let rem = ver;
+      for (let i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1F25);
+      const vBits = (ver << 12) | rem;
+      for (let i = 0; i < 18; i++) {
+        const dark = getBit(vBits, i);
+        const a = size - 11 + i % 3;
+        const b = Math.floor(i / 3);
+        setFixed(a, b, dark);
+        setFixed(b, a, dark);
+      }
+    }
+
+    function drawFormat(mask) {
+      const data = (FORMAT_BITS[ecl] << 3) | mask;
+      let rem = data;
+      for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+      const fBits = ((data << 10) | rem) ^ 0x5412;   // BCH(15,5), then XOR mask
+      for (let i = 0; i <= 5; i++) setFixed(8, i, getBit(fBits, i));
+      setFixed(8, 7, getBit(fBits, 6));
+      setFixed(8, 8, getBit(fBits, 7));
+      setFixed(7, 8, getBit(fBits, 8));
+      for (let i = 9; i < 15; i++) setFixed(14 - i, 8, getBit(fBits, i));
+      for (let i = 0; i < 8; i++) setFixed(size - 1 - i, 8, getBit(fBits, i));
+      for (let i = 8; i < 15; i++) setFixed(8, size - 15 + i, getBit(fBits, i));
+      setFixed(8, size - 8, true);                   // always dark
+    }
+
+    drawFormat(0); // placeholder so the format area counts as reserved
+
+    // Zigzag codeword placement, right to left, skipping the vertical timing column.
+    let bit = 0;
+    for (let right = size - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (let vert = 0; vert < size; vert++) {
+        for (let j = 0; j < 2; j++) {
+          const x = right - j;
+          const upward = ((right + 1) & 2) === 0;
+          const y = upward ? size - 1 - vert : vert;
+          if (!fixed[y][x] && bit < codewords.length * 8) {
+            mods[y][x] = getBit(codewords[bit >>> 3], 7 - (bit & 7));
+            bit++;
+          }
+        }
+      }
+    }
+
+    const maskFn = (m, x, y) => {
+      switch (m) {
+        case 0: return (x + y) % 2 === 0;
+        case 1: return y % 2 === 0;
+        case 2: return x % 3 === 0;
+        case 3: return (x + y) % 3 === 0;
+        case 4: return (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0;
+        case 5: return x * y % 2 + x * y % 3 === 0;
+        case 6: return (x * y % 2 + x * y % 3) % 2 === 0;
+        default: return ((x + y) % 2 + x * y % 3) % 2 === 0;
+      }
+    };
+
+    const applyMask = m => {
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          if (!fixed[y][x] && maskFn(m, x, y)) mods[y][x] = !mods[y][x];
+        }
+      }
+    };
+
+    /* ---------- Mask penalty scoring (ISO/IEC 18004 rules 1-4) ---------- */
+
+    const addHistory = (runLen, hist) => {
+      if (hist[0] === 0) runLen += size;   // count the quiet zone as leading white
+      hist.pop();
+      hist.unshift(runLen);
+    };
+    const countFinderLike = hist => {
+      const n = hist[1];
+      const core = n > 0 && hist[2] === n && hist[3] === n * 3 && hist[4] === n && hist[5] === n;
+      return (core && hist[0] >= n * 4 && hist[6] >= n ? 1 : 0)
+           + (core && hist[6] >= n * 4 && hist[0] >= n ? 1 : 0);
+    };
+    const terminateAndCount = (runColor, runLen, hist) => {
+      if (runColor) { addHistory(runLen, hist); runLen = 0; }
+      addHistory(runLen + size, hist);
+      return countFinderLike(hist);
+    };
+
+    function penalty() {
+      let score = 0;
+      for (let pass = 0; pass < 2; pass++) {          // 0 = rows, 1 = columns
+        for (let a = 0; a < size; a++) {
+          let runColor = false, runLen = 0;
+          const hist = [0, 0, 0, 0, 0, 0, 0];
+          for (let b = 0; b < size; b++) {
+            const dark = pass === 0 ? mods[a][b] : mods[b][a];
+            if (dark === runColor) {
+              runLen++;
+              if (runLen === 5) score += 3;
+              else if (runLen > 5) score++;
+            } else {
+              addHistory(runLen, hist);
+              if (!runColor) score += countFinderLike(hist) * 40;
+              runColor = dark;
+              runLen = 1;
+            }
+          }
+          score += terminateAndCount(runColor, runLen, hist) * 40;
+        }
+      }
+      for (let y = 0; y < size - 1; y++) {
+        for (let x = 0; x < size - 1; x++) {
+          const c = mods[y][x];
+          if (c === mods[y][x + 1] && c === mods[y + 1][x] && c === mods[y + 1][x + 1]) score += 3;
+        }
+      }
+      let dark = 0;
+      for (const row of mods) for (const c of row) if (c) dark++;
+      const cells = size * size;
+      score += (Math.ceil(Math.abs(dark * 20 - cells * 10) / cells) - 1) * 10;
+      return score;
+    }
+
+    let bestMask = 0, bestScore = Infinity;
+    for (let m = 0; m < 8; m++) {
+      applyMask(m);
+      drawFormat(m);
+      const s = penalty();
+      if (s < bestScore) { bestScore = s; bestMask = m; }
+      applyMask(m); // XOR again to undo
+    }
+    applyMask(bestMask);
+    drawFormat(bestMask);
+
+    return { size, modules: mods };
+  }
+
+  /* ---------- Public API ---------- */
+
+  // Returns { size, modules } or null when the text will not fit in version 10.
+  function encode(text, ecl) {
+    const level = ecl || 'M';
+    const bytes = Array.from(new TextEncoder().encode(text));
+    for (let ver = 1; ver <= MAX_VERSION; ver++) {
+      const countBits = ver < 10 ? 8 : 16;
+      if (4 + countBits + bytes.length * 8 <= dataCodewords(ver, level) * 8) {
+        return buildMatrix(buildCodewords(bytes, ver, level), ver, level);
+      }
+    }
+    return null;
+  }
+
+  // Paints onto a canvas at a whole-number module size, so nothing blurs.
+  function draw(canvas, qr, targetPx) {
+    const quiet = 4;
+    const dim = qr.size + quiet * 2;
+    const scale = Math.max(2, Math.round((targetPx || 320) / dim));
+    canvas.width = dim * scale;
+    canvas.height = dim * scale;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#010066';
+    for (let y = 0; y < qr.size; y++) {
+      for (let x = 0; x < qr.size; x++) {
+        if (qr.modules[y][x]) ctx.fillRect((x + quiet) * scale, (y + quiet) * scale, scale, scale);
+      }
+    }
+  }
+
+  return { encode, draw };
+})();
+
+/* ================= Join QR ================= */
+
+const QR_URL_KEY = 'merdeka-bingo:joinurl';
+
+function pageUrl() {
+  return location.protocol === 'file:' ? '' : location.origin + location.pathname;
+}
+
+function joinUrl() {
+  let saved = null;
+  try { saved = localStorage.getItem(QR_URL_KEY); } catch (e) { /* private mode */ }
+  return (saved && saved.trim()) || pageUrl();
+}
+
+// Warns the host when the link in the QR cannot be reached from someone else's phone.
+function joinUrlNote(url) {
+  if (!url) return 'This file is open straight from disk, so there is no link to share yet. Put it on GitHub Pages or a local server, then tap "Change link".';
+  if (/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(url)) {
+    return 'This link only works on this computer. Use your machine’s wifi IP instead, for example http://192.168.1.5:8000, then tap "Change link".';
+  }
+  return '';
+}
+
+function qrReady(url) {
+  return Boolean(url) && !joinUrlNote(url);
+}
+
+function renderQr() {
+  const url = joinUrl();
+  const qr = url ? QRCode.encode(url, 'M') : null;
+
+  $('qrUrlMini').textContent = url ? url.replace(/^https?:\/\//, '') : 'No link set yet';
+  $('qrUrlBig').textContent = url || 'No link set yet';
+  $('qrUrlInput').value = url;
+  $('qrCta').textContent = qrReady(url) ? 'Tap to enlarge for sharing' : 'Tap to set the link';
+
+  const note = joinUrlNote(url);
+  $('qrNote').textContent = note;
+  $('qrNote').hidden = !note;
+
+  for (const [id, px] of [['qrMini', 160], ['qrBig', 560]]) {
+    const canvas = $(id);
+    if (qr) {
+      QRCode.draw(canvas, qr, px);
+      canvas.hidden = false;
+    } else {
+      canvas.hidden = true;   // card stays put, so the host can still open it and set a link
+    }
+  }
+}
+
 /* ---------- Wiring ---------- */
 
 $('startBtn').addEventListener('click', () => {
@@ -607,6 +1144,62 @@ $('modalCancel').addEventListener('click', closeModal);
 screens.modal.addEventListener('click', e => { if (e.target === screens.modal) closeModal(); });
 
 $('celebrateClose').addEventListener('click', () => { screens.celebrate.hidden = true; });
+
+/* ---------- Join QR wiring ---------- */
+
+$('qrCard').addEventListener('click', () => {
+  renderQr();
+  $('qrEditRow').hidden = qrReady(joinUrl());   // open straight into edit when the link is unusable
+  $('qrOverlay').hidden = false;
+});
+$('qrClose').addEventListener('click', () => { $('qrOverlay').hidden = true; });
+
+$('qrEdit').addEventListener('click', () => {
+  const row = $('qrEditRow');
+  row.hidden = !row.hidden;
+  if (!row.hidden) $('qrUrlInput').focus();
+});
+
+$('qrUrlApply').addEventListener('click', () => {
+  const value = $('qrUrlInput').value.trim();
+  try {
+    if (value) localStorage.setItem(QR_URL_KEY, value);
+    else localStorage.removeItem(QR_URL_KEY);
+  } catch (e) { /* private mode: the QR still updates for this session */ }
+  renderQr();
+  $('qrEditRow').hidden = true;
+});
+
+$('qrUrlReset').addEventListener('click', () => {
+  try { localStorage.removeItem(QR_URL_KEY); } catch (e) { /* ignore */ }
+  renderQr();
+  $('qrEditRow').hidden = true;
+});
+
+$('qrCopy').addEventListener('click', async () => {
+  const url = joinUrl();
+  if (!url) return;
+  const btn = $('qrCopy');
+  const label = btn.textContent;
+  try {
+    await navigator.clipboard.writeText(url);
+    btn.textContent = 'Copied';
+  } catch (e) {
+    btn.textContent = 'Copy failed';   // no clipboard permission, the link is on screen anyway
+  }
+  setTimeout(() => { btn.textContent = label; }, 1500);
+});
+
+$('qrSave').addEventListener('click', () => {
+  const canvas = $('qrBig');
+  if (canvas.hidden) return;
+  const a = document.createElement('a');
+  a.href = canvas.toDataURL('image/png');
+  a.download = 'merdeka-bingo-qr.png';
+  a.click();
+});
+
+renderQr();
 
 // Auto-resume the last card on this phone.
 (() => {
